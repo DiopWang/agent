@@ -41,9 +41,11 @@ with open('1.exam.json', encoding="utf-8") as f:
 
 # 随机采样10个data
 random.seed(42)
-data = random.sample(data, 4)
+data = random.sample(data, 10)
 
-model = ChatOpenAI(model="deepseek-ai/DeepSeek-V3")
+model = ChatOpenAI(model="deepseek-ai/DeepSeek-V3",
+                   temperature=0
+                   )
 
 # tavily_tool = TavilySearchResults(max_results=3)
 tavily_tool = TavilySearchResults(
@@ -76,7 +78,7 @@ Thought:我需要使用工具吗？是的
 Action:要采取的行动，应该是 [{tool_names}]
 Action Input:行动的输入
 
-然后等待人类通过观察给你反馈行动结果。
+工具会立即返回 Observation，无需等待人类反馈
 ...（这个思考/行动/行动输入/观察可以最多重复2次）
 当你需要向人类回应时，或者如果你不需要使用工具，你必须使用以下格式：
 Thought:我需要使用工具吗？不
@@ -112,8 +114,9 @@ def create_pharmacy_react_agent():
                    verbose=False, 
                    handle_parsing_errors=True,
                    max_iterations=5,
-                   max_execution_time=40, # 整体秒数硬上限
-                   return_intermediate_steps=True
+                   max_execution_time=60, # 整体秒数硬上限
+                   return_intermediate_steps=True,
+                   early_stopping_method="generate"
                   )
   
   return agent_executor
@@ -201,13 +204,11 @@ for i, da in enumerate(tqdm(data, desc="ReAct-Agent")):
     
     response_text = model_response.get("output", "")
     
-    # —— 每题即时打印（不会打乱进度条）——
+    # —— 每题即时打印——
     tqdm.write(f"\n====== Q{i+1} ======")
     tqdm.write(f"Question: {da['question']}")
     tqdm.write("----- Agent Output -----")
     tqdm.write(response_text)
-    
-    
     
     predicted_answer, explanation = extract_answer_and_explanation(response_text)
     correct_answer = da['answer']
